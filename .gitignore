@@ -1,0 +1,16 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Plaintext card content - NEVER commit (only public/card.enc is committed)
+private/*
+!private/README.md
+!private/card.example.json
+!private/photos/
+private/photos/*
+!private/photos/.gitkeep
