@@ -14,3 +14,17 @@ private/*
 !private/photos/
 private/photos/*
 !private/photos/.gitkeep
+
+# Safety net: never commit raw photos or videos from anywhere in the repo.
+# (Encrypted output is .enc, which is unaffected.)
+/photos/
+*.jpg
+*.JPG
+*.jpeg
+*.JPEG
+*.heic
+*.HEIC
+*.mp4
+*.MP4
+*.mov
+*.MOV
