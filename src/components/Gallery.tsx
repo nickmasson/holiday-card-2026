@@ -2,6 +2,7 @@ import {useCallback, useMemo, useState} from 'react';
 import {motion} from 'motion/react';
 import Intro from './Intro';
 import Lightbox from './Lightbox';
+import SectionNav from './SectionNav';
 import SectionView from './SectionView';
 import type {CardData, Section} from '../types';
 
@@ -21,41 +22,31 @@ export default function Gallery({card, showIntro = true}: {card: CardData; showI
   const close = useCallback(() => setOpen(null), []);
 
   // Flatten every section so the lightbox can step through everything in page order.
-  const {flat, offsets, sections} = useMemo(() => {
+  const {flat, labels, offsets, sections} = useMemo(() => {
     const sections: Section[] = card.chapters.flatMap(c => c.sections);
     const flat = sections.flatMap(s => s.items);
+    // where each photo lives, for the viewer's quiet header: section title, and the subsection's title if it has one
+    const labels = sections.flatMap(s => s.items.map(p => ({section: s.title, group: p.group ? s.groups?.[p.group]?.title : undefined})));
     const offsets: Record<string, number> = {};
     let n = 0;
     for (const s of sections) {
       offsets[s.id] = n;
       n += s.items.length;
     }
-    return {flat, offsets, sections};
+    return {flat, labels, offsets, sections};
   }, [card]);
 
   const accentOf = (s: Section) => ACCENTS[s.id] ?? FALLBACK[sections.indexOf(s) % FALLBACK.length];
 
   return (
-    <div className="min-h-dvh bg-paper text-ink">
+    <div className="relative z-10 min-h-dvh bg-paper text-ink">
       {showIntro && (
         <header className="flex min-h-[85dvh] flex-col items-center justify-center">
           <Intro card={card} />
         </header>
       )}
 
-      <nav aria-label="Sections" className="sticky top-0 z-30 border-y border-stone-300/60 bg-paper/85 backdrop-blur">
-        <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <ul className="mx-auto flex w-max items-center gap-6 px-4 py-3 font-sans text-xs uppercase tracking-[0.25em] sm:gap-9">
-            {sections.map(s => (
-              <li key={s.id} className="whitespace-nowrap">
-                <a href={`#${s.id}`} className="text-ink/70 transition hover:text-holly">
-                  {s.nav || s.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </nav>
+      <SectionNav items={sections.map(s => ({id: s.id, label: s.nav || s.title, color: accentOf(s)}))} />
 
       <main>
         {card.chapters.map(ch => {
@@ -99,7 +90,7 @@ export default function Gallery({card, showIntro = true}: {card: CardData; showI
         </div>
       </footer>
 
-      <Lightbox photos={flat} index={open} onClose={close} onIndex={setOpen} />
+      <Lightbox photos={flat} labels={labels} index={open} onClose={close} onIndex={setOpen} />
     </div>
   );
 }

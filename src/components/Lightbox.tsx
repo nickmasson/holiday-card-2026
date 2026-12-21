@@ -6,12 +6,14 @@ import type {Media} from '../types';
 
 type Props = {
   photos: Media[];
+  /** Section (and optional subsection) title for each photo, shown quietly above it. */
+  labels?: {section: string; group?: string}[];
   index: number | null;
   onClose: () => void;
   onIndex: (i: number) => void;
 };
 
-export default function Lightbox({photos, index, onClose, onIndex}: Props) {
+export default function Lightbox({photos, labels, index, onClose, onIndex}: Props) {
   const open = index !== null;
   const photo = open ? photos[index] : null;
   const [src, setSrc] = useState<string | null>(null);
@@ -102,10 +104,13 @@ export default function Lightbox({photos, index, onClose, onIndex}: Props) {
           }}
           className="fixed inset-0 z-50 flex touch-none flex-col items-center justify-center bg-black/92 p-4"
         >
-          {/* TEMP: photo number */}
-          <span className="pointer-events-none absolute left-4 top-4 z-10 rounded bg-white/20 px-2 py-1 font-sans text-sm font-bold tabular-nums text-white">
-            {index + 1}
-          </span>
+          {/* where this photo lives: section title, then the subsection's title if it has one */}
+          {index !== null && labels?.[index] && (
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-16 pt-4 text-center font-sans leading-tight">
+              <p className="truncate text-[0.7rem] uppercase tracking-[0.22em] text-white/45">{labels[index].section}</p>
+              {labels[index].group && <p className="mt-1 truncate text-[0.7rem] italic tracking-wide text-white/35">{labels[index].group}</p>}
+            </div>
+          )}
           <button type="button" aria-label="Close" onClick={onClose} className={`${btn} right-4 top-4`}>
             <X className="h-5 w-5" />
           </button>
@@ -167,8 +172,16 @@ export default function Lightbox({photos, index, onClose, onIndex}: Props) {
                 </>
               )}
             </div>
-            {photo.caption && <p className="mt-3 max-w-xl text-center text-sm italic text-white/80">{photo.caption}</p>}
-            <p className="mt-2 font-sans text-xs tracking-widest text-white/40">
+          </div>
+
+          {/* caption + position: a bar fixed to the bottom of the screen, so a long caption never pushes the photo around */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/65 to-transparent px-5 pb-[max(0.9rem,env(safe-area-inset-bottom))] pt-12 text-center">
+            {photo.caption && (
+              <p className="mx-auto max-h-[28dvh] max-w-xl overflow-hidden text-[1.05rem] leading-snug text-[#f6ecd8]">
+                {photo.caption}
+              </p>
+            )}
+            <p className="mt-2 font-sans text-xs tracking-widest text-white/50">
               {index + 1} / {photos.length}
             </p>
           </div>

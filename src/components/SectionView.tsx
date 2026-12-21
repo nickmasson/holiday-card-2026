@@ -25,13 +25,6 @@ function useColumns([phone, sm, lg]: [number, number, number]) {
   return n;
 }
 
-// TEMP: numbered badge so photos can be referenced during review. Remove with the TEMP tags below.
-const Tag = ({n}: {n: number}) => (
-  <span className="pointer-events-none absolute left-1.5 top-1.5 z-10 rounded bg-black/70 px-1.5 py-0.5 font-sans text-xs font-bold tabular-nums text-white">
-    {n}
-  </span>
-);
-
 const CAPTION_INK = '#f6ecd8'; // pastel beige
 
 /** First few words of a caption, for the corner teaser. `more` is true when the full text is longer. */
@@ -44,7 +37,6 @@ function teaserOf(text: string) {
 
 type PhotoProps = {
   p: Media;
-  n: number; // gallery-wide photo number (TEMP badge)
   onClick: () => void;
   variant?: 'thumb' | 'full';
   aspect?: string;
@@ -57,45 +49,35 @@ type PhotoProps = {
  * on hover (desktop) or after tapping the teaser (touch) the full text appears along the bottom, on a
  * darkened copy of the photo itself so as little as possible is hidden.
  */
-function Photo({p, n, onClick, variant, aspect, className = '', wrapClass = ''}: PhotoProps) {
-  const [shown, setShown] = useState(false); // touch: caption pinned open
+function Photo({p, onClick, variant, aspect, className = '', wrapClass = ''}: PhotoProps) {
   const cap = p.caption?.trim();
   const {teaser, more} = cap ? teaserOf(cap) : {teaser: '', more: false};
+  const chip =
+    'pointer-events-none absolute bottom-1.5 right-1.5 z-10 max-w-[85%] truncate rounded bg-black/35 px-1.5 py-0.5 font-sans text-[0.7rem] leading-tight backdrop-blur-[2px]';
+  const ink = {color: CAPTION_INK, textShadow: '0 1px 2px rgba(0,0,0,.7)'};
 
   return (
     <div className={`group/ph relative ${wrapClass}`}>
-      <Tag n={n} /> {/* TEMP */}
       <LazyPhoto photo={p} variant={variant} aspect={aspect} onClick={onClick} className={className} />
       {cap && !more && (
-        // short caption: nothing to expand, show it whole in the corner
-        <span
-          className="pointer-events-none absolute bottom-1.5 right-1.5 z-10 max-w-[85%] rounded bg-black/35 px-1.5 py-0.5 font-sans text-[0.7rem] leading-tight backdrop-blur-[2px]"
-          style={{color: CAPTION_INK, textShadow: '0 1px 2px rgba(0,0,0,.7)'}}
-        >
+        // short caption: nothing more to show, so it appears whole in the corner
+        <span className={chip} style={ink}>
           {cap}
         </span>
       )}
       {cap && more && (
         <>
-          <button
-            type="button"
-            aria-label="Show caption"
-            onClick={() => setShown(true)}
-            className={`absolute bottom-1.5 right-1.5 z-10 max-w-[80%] truncate rounded bg-black/35 px-1.5 py-0.5 font-sans text-[0.7rem] leading-tight backdrop-blur-[2px] transition-opacity group-hover/ph:opacity-0 ${shown ? 'opacity-0' : ''}`}
-            style={{color: CAPTION_INK, textShadow: '0 1px 2px rgba(0,0,0,.7)'}}
-          >
+          {/* the corner teaser; on a phone, tapping the photo opens the viewer, which shows the full caption */}
+          <span className={`${chip} transition-opacity group-hover/ph:opacity-0`} style={ink}>
             {teaser}&hellip;
-          </button>
+          </span>
+          {/* desktop only (hover is gated to devices that can hover): the full text over a darkened copy of the photo */}
           <div
-            role={shown ? 'button' : undefined}
-            onClick={shown ? () => setShown(false) : undefined}
-            className={`absolute inset-x-0 bottom-0 z-10 rounded-b-sm px-3 pb-2.5 pt-2 font-sans text-[0.8rem] leading-snug opacity-0 transition-opacity duration-300 group-hover/ph:opacity-100 sm:text-sm ${
-              shown ? 'opacity-100' : 'pointer-events-none'
-            }`}
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 rounded-b-sm px-3 pb-2.5 pt-2 font-sans text-sm leading-snug opacity-0 transition-opacity duration-300 group-hover/ph:opacity-100"
             style={{
               color: CAPTION_INK,
               textShadow: '0 1px 3px rgba(0,0,0,.8)',
-              // darken the photo underneath rather than covering it
               backdropFilter: 'brightness(0.5) saturate(1.1)',
               WebkitBackdropFilter: 'brightness(0.5) saturate(1.1)',
               backgroundColor: 'rgba(0,0,0,0.12)',
@@ -252,7 +234,7 @@ export default function SectionView({section, accent, offset, onOpen, compact = 
 
   const open = (i: number) => () => onOpen(offset + i);
   const photo = (p: Media, i: number, extra: Partial<PhotoProps> = {}) => (
-    <Photo key={p.id} p={p} n={offset + i + 1} onClick={open(i)} {...extra} />
+    <Photo key={p.id} p={p} onClick={open(i)} {...extra} />
   );
 
   // 'feature' leads with a wide feature image: the photo flagged "hero" in card.json, else the first
