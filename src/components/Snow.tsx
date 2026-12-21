@@ -2,7 +2,7 @@ import {useEffect, useRef} from 'react';
 
 type Flake = {x: number; y: number; r: number; s: number; d: number};
 
-export default function Snow() {
+export default function Snow({className = 'fixed inset-0 z-0'}: {className?: string}) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -51,5 +51,5 @@ export default function Snow() {
     };
   }, []);
 
-  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-0" />;
+  return <canvas ref={ref} aria-hidden className={`pointer-events-none ${className}`} />;
 }

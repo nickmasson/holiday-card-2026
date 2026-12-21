@@ -1,7 +1,9 @@
 import {useCallback, useEffect, useState, type FormEvent, type ReactNode} from 'react';
 import {motion, AnimatePresence} from 'motion/react';
-import {Lock} from 'lucide-react';
-import {BadFormatError, decryptCard, type CardData} from '../lib/crypto';
+import {Loader2, Lock} from 'lucide-react';
+import {BadFormatError, unlockCard} from '../lib/crypto';
+import {setPhotoKey} from '../lib/photoStore';
+import type {CardData} from '../types';
 
 // --- Unlock-state storage -------------------------------------------------
 // Currently kept in the browser session (cleared when the tab/window closes).
@@ -60,7 +62,8 @@ export default function PasswordGate({splash, children}: Props) {
       return false;
     }
     try {
-      const data = await decryptCard(buf, password);
+      const {card: data, key} = await unlockCard(buf, password);
+      setPhotoKey(key);
       savePassword(password);
       setCard(data);
       return true;
@@ -114,6 +117,12 @@ export default function PasswordGate({splash, children}: Props) {
         {splash}
       </div>
 
+      {restoring && (
+        <div role="status" aria-label="Unlocking" className="fixed inset-0 z-20 flex items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-paper/80" aria-hidden />
+        </div>
+      )}
+
       <AnimatePresence>
         {!restoring && (
           <motion.div
@@ -151,7 +160,14 @@ export default function PasswordGate({splash, children}: Props) {
                 disabled={status === 'busy'}
                 className="mt-2 w-full rounded-md bg-pine px-3 py-2 font-sans text-sm text-white transition hover:opacity-90 disabled:opacity-60"
               >
-                {status === 'busy' ? 'Unlocking…' : 'Unlock'}
+                {status === 'busy' ? (
+                  <span className="inline-flex items-center justify-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                    Unlocking…
+                  </span>
+                ) : (
+                  'Unlock'
+                )}
               </button>
             </motion.form>
           </motion.div>

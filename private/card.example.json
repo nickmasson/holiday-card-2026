@@ -1,7 +1,33 @@
 {
   "year": "2026",
-  "message": "Your holiday message goes here.\n\nUse \\n for line breaks.",
-  "family": "The Family Name",
-  "members": "Parent, Parent, Kid, Kid",
-  "photos": ["family.jpg"]
+  "title": "The Family Name",
+  "subtitle": "Our year, in photos",
+  "chapters": [
+    {
+      "id": "trips",
+      "title": "Trips",
+      "story": "Shown as a chapter intro because this chapter has more than one section.",
+      "sections": [
+        {
+          "id": "the-tetons",
+          "title": "The Tetons",
+          "nav": "Tetons",
+          "kicker": "July 27 – August 3, 2026",
+          "story": "A paragraph about this group of photos.",
+          "quote": "An optional pull quote.",
+          "layout": "feature",
+          "groups": {
+            "summit-day": {"title": "Summit day", "caption": "Optional caption for the whole moment."}
+          },
+          "items": [
+            {"file": "01-trips/the-tetons/photo1.jpg", "caption": "Optional caption", "hero": true},
+            {"file": "01-trips/the-tetons/photo2.jpg", "caption": ""},
+            {"file": "01-trips/the-tetons/photo3.jpg", "group": "summit-day"},
+            {"file": "01-trips/the-tetons/photo4.jpg", "group": "summit-day"}
+          ]
+        }
+      ]
+    }
+  ],
+  "closing": {"message": "Wishing you warmth and joy.", "family": "The Family Name", "members": "Parent, Parent, Kid"}
 }

@@ -2,21 +2,39 @@
 
 ## Structure
 React webapp with Vite build tooling (React 19, Vite, Tailwind 4, TypeScript, motion).
+A password-protected, scroll-down photo gallery: themed sections (chapters, each with a title, dates, story and a photo mosaic), a lightbox, and tap-to-play videos.
 
-- `src/App.tsx` – page shell ("Coming Soon" splash behind the password box)
-- `src/components/PasswordGate.tsx` – password box; fetches and decrypts `card.enc`; unlock state lives in sessionStorage
-- `src/components/Card.tsx` – flip card, rendered from decrypted content
-- `src/lib/crypto.ts` – browser-side AES-GCM decryption
-- `scripts/encrypt.mjs` – builds `public/card.enc`
-- `private/` – **git-ignored** plaintext content (message, names, photos); see `private/README.md`
+- `src/App.tsx` - page shell ("Coming Soon" splash behind the password box)
+- `src/components/PasswordGate.tsx` - password box; decrypts `card.enc`; unlock state lives in sessionStorage
+- `src/components/Gallery.tsx`, `SectionView.tsx`, `LazyPhoto.tsx`, `Lightbox.tsx` - the gallery
+- `src/lib/crypto.ts`, `src/lib/photoStore.ts` - browser-side decryption; media is fetched and decrypted lazily
+- `scripts/scaffold.mjs`, `scripts/encrypt.mjs` - build `private/card.json` from folders, then the encrypted output
+- `private/` - **git-ignored** plaintext content (text, photos, videos); see `private/README.md`
 
 ## How content is protected
-The repo is public, but the card's text and photos are not. They are encrypted with the password into `public/card.enc` (AES-256-GCM, PBKDF2) and decrypted in the browser after the password is entered. No plaintext photos are ever committed or hosted. Use a long passphrase: the ciphertext lives in git history, so the password is the only protection.
+The repo is public, but the text, photos and videos are not. They are encrypted with the password into `public/card.enc` (manifest and text) and `public/p/*.enc` (full-size and thumbnail files per photo, plus a file per video) using AES-256-GCM and PBKDF2, and decrypted in the browser after the password is entered. No plaintext media is ever committed or hosted. Use a long passphrase: ciphertext lives in git history, so the password is the only protection.
 
-## Updating the card
-1. Edit `private/card.json` and add photos to `private/photos/`.
-2. `npm run encrypt` (prompts for the password).
-3. Commit `public/card.enc` and push.
+## What goes in `private/`
+`private/` holds everything that must stay off GitHub. It is git-ignored (see `.gitignore`); only its README, `card.example.json` and `photos/.gitkeep` are tracked.
+
+| Path | What it is | Committed? |
+| --- | --- | --- |
+| `private/photos/` | Your originals, in folders that define the page structure (photos and videos). | No |
+| `private/card.json` | All the text: titles, dates, stories, quotes, captions, layouts, photo order, closing message. Created and refreshed by `npm run scaffold`. | No |
+| `private/.cache/` | Resized photos cached by `npm run encrypt` so re-runs are fast. | No |
+| `private/.salt` | Random salt that keeps encrypted output stable between runs. Keep it, but never commit it. | No |
+| `private/card.example.json` | Template showing the `card.json` format. | Yes |
+| `private/README.md` | Workflow notes for this folder. | Yes |
+
+`.gitignore` also blocks `*.jpg`, `*.jpeg`, `*.heic`, `*.mp4`, `*.mov` and a top-level `photos/` folder anywhere in the repo, as a safety net against committing a raw photo by accident. The only things committed from your content are the encrypted files: `public/card.enc` and `public/p/*.enc`.
+
+Before pushing, `git status` should show nothing under `private/` except the two tracked files above.
+
+## Updating the gallery
+1. Arrange photos/videos in folders under `private/photos/` (folder order and names become the page structure).
+2. `npm run scaffold`, then edit `private/card.json` (titles, dates, stories, captions).
+3. `npm run encrypt` (prompts for the password).
+4. Commit `public/card.enc` and `public/p/`, push.
 
 ## Hosting
 CICD build/deploy and hosting using Cloudflare (build command `npm run build`, output `dist`). Target domain: 2026.nickmasson.com

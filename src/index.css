@@ -16,7 +16,16 @@
 
 @layer base {
   body {
-    @apply font-serif text-ink min-h-screen;
+    @apply font-serif text-ink min-h-dvh;
     background: linear-gradient(160deg, var(--color-bg-top), var(--color-bg-bottom)) fixed;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
