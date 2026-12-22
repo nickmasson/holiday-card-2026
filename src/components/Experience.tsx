@@ -162,8 +162,9 @@ export default function Experience({card}: {card: CardData}) {
                           </div>
                         )}
                         <p className="whitespace-pre-line text-[clamp(1rem,2.15dvh,1.2rem)] leading-relaxed">{face.message}</p>
-                        <p className="mt-4 text-2xl italic text-holly">{face.signoff ?? 'With love,'}</p>
-                        <p className="mt-1 font-sans text-sm text-pine">
+                        <p className="mt-4 whitespace-pre-line text-[clamp(1rem,2.15dvh,1.2rem)] leading-relaxed">
+                          {face.signoff ?? 'With love,'}
+                          {'\n'}
                           {face.family}
                           {face.members && <> &middot; {face.members}</>}
                         </p>
