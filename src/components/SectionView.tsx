@@ -11,20 +11,6 @@ const reveal = {
 };
 
 /** Column count by viewport, mobile-first: [phone, >=640px, >=1024px]. */
-function useColumns([phone, sm, lg]: [number, number, number]) {
-  const count = () => {
-    const w = typeof window === 'undefined' ? 0 : window.innerWidth;
-    return w >= 1024 ? lg : w >= 640 ? sm : phone;
-  };
-  const [n, setN] = useState(count);
-  useEffect(() => {
-    const on = () => setN(count());
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  });
-  return n;
-}
-
 const CAPTION_INK = '#f6ecd8'; // pastel beige
 
 /** First few words of a caption, for the corner teaser. `more` is true when the full text is longer. */
@@ -92,42 +78,6 @@ function Photo({p, onClick, variant, aspect, className = '', wrapClass = ''}: Ph
 }
 
 type Entry = {p: Media; i: number}; // i = index within the section
-
-/** Masonry that reads in order: each next photo goes to the currently shortest column, so the sequence
- * runs across rows (chronological) rather than down one column and then the next. */
-function Masonry({
-  entries,
-  cols: colCount,
-  gap,
-  render,
-}: {
-  entries: Entry[];
-  cols: number;
-  gap: string;
-  render: (e: Entry) => React.ReactNode;
-}) {
-  const n = Math.max(1, Math.min(colCount, entries.length));
-  const cols: Entry[][] = Array.from({length: n}, () => []);
-  const heights = new Array(n).fill(0);
-  for (const e of entries) {
-    const k = heights.indexOf(Math.min(...heights));
-    cols[k].push(e);
-    heights[k] += e.p.h / e.p.w;
-  }
-  return (
-    <div className={`flex items-start ${gap}`}>
-      {cols.map((col, k) => (
-        <div key={k} className={`flex min-w-0 flex-1 flex-col ${gap}`}>
-          {col.map(e => (
-            <motion.div key={e.p.id} {...reveal}>
-              {render(e)}
-            </motion.div>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function useViewportWidth() {
   const [w, setW] = useState(() => (typeof window === 'undefined' ? 390 : window.innerWidth));
@@ -258,13 +208,17 @@ export default function SectionView({section, accent, offset, onOpen, compact = 
     else blocks.push({group: p.group, entries: [{p, i}]});
   });
 
-  const plainCols = useColumns(tight ? [2, 3, 4] : [2, 2, 3]);
   const vw = useViewportWidth();
   // width available inside a moment card: the page column minus the section padding and the card padding
   const sm = vw >= 640;
   const momentWidth = Math.min(vw - (sm ? 64 : 32), 1152) - (sm ? 24 : 12);
   const momentTarget = vw >= 1024 ? 400 : sm ? 300 : 210;
   const gap = tight ? 'gap-2 sm:gap-3' : 'gap-3 sm:gap-4';
+  // plain (non-moment) photos tile in even rows too: width is the page column minus section padding
+  const plainWidth = Math.min(vw - (sm ? 64 : 32), closing ? 1024 : 1152);
+  const plainGap = sm ? (tight ? 12 : 16) : tight ? 8 : 12;
+  const plainTarget = vw >= 1024 ? (tight ? 300 : 360) : sm ? (tight ? 240 : 300) : tight ? 190 : 230;
+  const plainMax = vw >= 1024 ? 4 : sm ? 3 : 2;
 
   return (
     <section id={section.id} className="scroll-mt-14 px-4 py-16 sm:px-8 md:py-24">
@@ -330,13 +284,14 @@ export default function SectionView({section, accent, offset, onOpen, compact = 
             ))}
           </div>
         ) : closing ? (
-          <div className="flex flex-wrap justify-center gap-4">
-            {items.map((p, i) => (
-              <motion.div key={p.id} {...reveal} className="w-full sm:w-[calc(33.333%-0.7rem)]">
-                {photo(p, i, {variant: 'full', className: 'rounded-sm shadow-lg'})}
-              </motion.div>
-            ))}
-          </div>
+          <JustifiedRows
+            entries={items.map((p, i) => ({p, i}))}
+            width={plainWidth}
+            target={plainTarget}
+            maxPerRow={plainMax}
+            gap={plainGap}
+            render={({p, i}) => photo(p, i, {variant: 'full', className: 'rounded-sm shadow-lg'})}
+          />
         ) : (
           <div className={`flex flex-col ${gap}`}>
             {blocks.map((b, k) => {
@@ -352,11 +307,13 @@ export default function SectionView({section, accent, offset, onOpen, compact = 
               }
               if (!b.group) {
                 return (
-                  <Masonry
+                  <JustifiedRows
                     key={k}
                     entries={b.entries}
-                    cols={plainCols}
-                    gap={gap}
+                    width={plainWidth}
+                    target={plainTarget}
+                    maxPerRow={plainMax}
+                    gap={plainGap}
                     render={({p, i}) => photo(p, i, {className: 'rounded-sm shadow-md'})}
                   />
                 );
